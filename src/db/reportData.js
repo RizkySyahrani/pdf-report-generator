@@ -39,11 +39,27 @@ function getReportData() {
     )
     .all();
 
+  const orders = db
+    .prepare(
+      `
+    SELECT
+      id,
+      customer,
+      product,
+      amount,
+      created_at
+    FROM orders
+    ORDER BY created_at ASC
+  `,
+    )
+    .all();
+
   return {
     totalOrders: totalOrders.total_orders,
     totalRevenue: totalRevenue.total_revenue,
     topProducts: toProducts,
-    ordersPerDay: ordersPerDay,
+    ordersPerDay,
+    orders,
   };
 }
 
