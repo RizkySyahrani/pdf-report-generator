@@ -1,7 +1,7 @@
 {
   "name": "pdf-report-generator",
   "version": "1.0.0",
-  "description": "PDF report generator API built with Node.js, Express, SQLite and Playwright",
+  "description": "PDF report generator API built with Node.js, Express, SQLite and Playwright. Start the server with 'npm start' and access the health check endpoint at http://localhost:3000/health. The API generates a PDF report based on data from the SQLite database.",
   "type": "module",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",

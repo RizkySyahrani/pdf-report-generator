@@ -10,6 +10,16 @@ const createOrdersTable = `
   )
 `;
 
+const createReportsTable = `
+  CREATE TABLE IF NOT EXISTS reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    path TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )
+`;
+
 db.exec(createOrdersTable);
+db.exec(createReportsTable);
 
 console.log("Orders table created successfully.");
+console.log("Reports table created successfully.");

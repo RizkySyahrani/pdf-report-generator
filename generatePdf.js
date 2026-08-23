@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import fs from "fs";
 import getReportData from "./src/db/reportData.js";
-import createReportHtml from "./reportHTML.js";
+import createReportHtml from "./reportHtml.js";
 
 async function generatePdf() {
   const reportData = getReportData();
