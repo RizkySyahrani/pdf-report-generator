@@ -194,7 +194,7 @@ npm run migrate
 
 Replace the placeholder below with a screenshot of the first page of a generated PDF. Save the image as `docs/pdf-first-page.png`.
 
-![First page of generated PDF](docs/pdf-first-page.png)
+![First page of generated PDF](docs/Screenshot%202026-08-24%20175235.png)
 
 ## Useful Commands
 
