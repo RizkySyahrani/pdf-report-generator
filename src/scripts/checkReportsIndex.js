@@ -1,4 +1,4 @@
-import db from "./src/db/database.js";
+import db from "../db/database.js";
 
 const indexes = db
   .prepare(

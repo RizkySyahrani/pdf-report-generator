@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
-import db from "./src/db/database.js";
-import getReportData from "./src/db/reportData.js";
-import createReportHtml from "./reportHtml.js";
+import db from "../db/database.js";
+import getReportData from "../db/reportData.js";
+import createReportHtml from "../templates/reportHtml.js";
 
 async function generateReport(idempotencyKey) {
   // 1. Check whether this idempotency key already exists

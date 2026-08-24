@@ -6,7 +6,11 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node src/app.js",
-    "seed": "node src/db/seed.js"
+    "seed": "node src/db/seed.js",
+    "generate:pdf": "node src/scripts/generatePdf.js",
+    "check:schema": "node src/scripts/checkReportSchema.js",
+    "check:index": "node src/scripts/checkReportsIndex.js",
+    "migrate": "node src/scripts/migrateStage5.js"
   },
   "keywords": [],
   "author": "",

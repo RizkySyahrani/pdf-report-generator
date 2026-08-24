@@ -3,7 +3,7 @@ import express from "express";
 import path from "path";
 import healthRouter from "./routes/health.routes.js";
 import db from "./db/database.js";
-import generateReport from "../reportService.js";
+import generateReport from "./services/reportService.js";
 
 const app = express();
 const PORT = 3000;
