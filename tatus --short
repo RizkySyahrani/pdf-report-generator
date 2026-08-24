@@ -1,0 +1,217 @@
+[1mdiff --git a/README.md b/README.md[m
+[1mindex e69de29..aa1b6da 100644[m
+[1m--- a/README.md[m
+[1m+++ b/README.md[m
+[36m@@ -0,0 +1,212 @@[m
+[32m+[m[32m# PDF Report Generator[m
+[32m+[m
+[32m+[m[32mA Node.js API that reads sales-order data from SQLite, aggregates the data, and generates a PDF sales report with Playwright. Reports are created through an HTTP API and can then be downloaded from a separate endpoint.[m
+[32m+[m
+[32m+[m[32m## Project Structure[m
+[32m+[m
+[32m+[m[32m```text[m
+[32m+[m[32mpdf-report-generator/[m
+[32m+[m[32m├── src/[m
+[32m+[m[32m│   ├── app.js[m
+[32m+[m[32m│   ├── db/[m
+[32m+[m[32m│   │   ├── database.js[m
+[32m+[m[32m│   │   ├── schema.js[m
+[32m+[m[32m│   │   ├── seed.js[m
+[32m+[m[32m│   │   ├── reportData.js[m
+[32m+[m[32m│   │   └── test-report-data.js[m
+[32m+[m[32m│   ├── routes/[m
+[32m+[m[32m│   ├── services/[m
+[32m+[m[32m│   │   └── reportService.js[m
+[32m+[m[32m│   ├── templates/[m
+[32m+[m[32m│   │   └── reportHtml.js[m
+[32m+[m[32m│   └── scripts/[m
+[32m+[m[32m│       ├── generatePdf.js[m
+[32m+[m[32m│       ├── migrateStage5.js[m
+[32m+[m[32m│       ├── checkReportSchema.js[m
+[32m+[m[32m│       └── checkReportsIndex.js[m
+[32m+[m[32m├── data/[m
+[32m+[m[32m│   └── report.db[m
+[32m+[m[32m├── reports/[m
+[32m+[m[32m├── package.json[m
+[32m+[m[32m└── package-lock.json[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m## Technology Stack[m
+[32m+[m
+[32m+[m[32m- Node.js with ES modules[m
+[32m+[m[32m- Express 5 for the HTTP API[m
+[32m+[m[32m- SQLite using Node's built-in `node:sqlite` module[m
+[32m+[m[32m- Playwright Chromium for PDF generation[m
+[32m+[m
+[32m+[m[32mNode.js 22.5.0 or newer is recommended because the project uses `node:sqlite`.[m
+[32m+[m
+[32m+[m[32m## Dataset[m
+[32m+[m
+[32m+[m[32mThe project uses a generated sales-order dataset stored in SQLite at `data/report.db`. The `orders` table contains:[m
+[32m+[m
+[32m+[m[32m| Column       | Type    | Description                            |[m
+[32m+[m[32m| ------------ | ------- | -------------------------------------- |[m
+[32m+[m[32m| `id`         | INTEGER | Auto-incrementing order identifier     |[m
+[32m+[m[32m| `customer`   | TEXT    | Customer name                          |[m
+[32m+[m[32m| `product`    | TEXT    | Product purchased                      |[m
+[32m+[m[32m| `amount`     | REAL    | Order amount                           |[m
+[32m+[m[32m| `created_at` | TEXT    | Order creation timestamp in ISO format |[m
+[32m+[m
+[32m+[m[32mThe seed script creates 200 sample orders. Products include laptops, phones, keyboards, mice, monitors, and headsets. Customers and amounts are generated for demonstration purposes, and order dates are distributed across the previous 30 days.[m
+[32m+[m
+[32m+[m[32mThe `reports` table stores the generated report ID, PDF path, creation timestamp, and unique idempotency key.[m
+[32m+[m
+[32m+[m[32m## Installation[m
+[32m+[m
+[32m+[m[32m```bash[m
+[32m+[m[32mnpm install[m
+[32m+[m[32mnpx playwright install chromium[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m## Run the Application[m
+[32m+[m
+[32m+[m[32mSeed or reset the sample dataset:[m
+[32m+[m
+[32m+[m[32m```bash[m
+[32m+[m[32mnpm run seed[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32mStart the API:[m
+[32m+[m
+[32m+[m[32m```bash[m
+[32m+[m[32mnpm start[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32mThe server runs at `http://localhost:3000`.[m
+[32m+[m
+[32m+[m[32mCheck that the API is running:[m
+[32m+[m
+[32m+[m[32m```bash[m
+[32m+[m[32mcurl http://localhost:3000/health[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32mExpected response:[m
+[32m+[m
+[32m+[m[32m```json[m
+[32m+[m[32m{ "status": "ok" }[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m## API Usage[m
+[32m+[m
+[32m+[m[32m### Generate a report[m
+[32m+[m
+[32m+[m[32mThe report-generation endpoint uses the HTTP `POST` method. An `Idempotency-Key` header is required. Reusing the same key returns the existing report instead of creating a duplicate.[m
+[32m+[m
+[32m+[m[32m```bash[m
+[32m+[m[32mcurl -i -X POST http://localhost:3000/reports \[m
+[32m+[m	[32m-H "Idempotency-Key: report-001"[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32mThe first request returns HTTP `201 Created`:[m
+[32m+[m
+[32m+[m[32m```json[m
+[32m+[m[32m{[m
+[32m+[m[32m  "id": 1,[m
+[32m+[m[32m  "file": "/reports/1/file"[m
+[32m+[m[32m}[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32mRepeating the request with the same key returns HTTP `200 OK` and the same report ID.[m
+[32m+[m
+[32m+[m[32m### Get report metadata[m
+[32m+[m
+[32m+[m[32m```bash[m
+[32m+[m[32mcurl http://localhost:3000/reports/1[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m### Download proof[m
+[32m+[m
+[32m+[m[32mThe generated PDF is downloaded with the HTTP `GET` method:[m
+[32m+[m
+[32m+[m[32m```bash[m
+[32m+[m[32mcurl -o reports/downloaded-report-1.pdf \[m
+[32m+[m	[32mhttp://localhost:3000/reports/1/file[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32mThe generated file is also available locally at `reports/1.pdf` after a successful request. Opening the downloaded PDF verifies that the report was generated from the SQLite data.[m
+[32m+[m
+[32m+[m[32m## Aggregation SQL[m
+[32m+[m
+[32m+[m[32mThe report uses the following SQLite aggregation queries.[m
+[32m+[m
+[32m+[m[32m### Total orders[m
+[32m+[m
+[32m+[m[32m```sql[m
+[32m+[m[32mSELECT COUNT(*) AS total_orders[m
+[32m+[m[32mFROM orders;[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m### Total revenue[m
+[32m+[m
+[32m+[m[32m```sql[m
+[32m+[m[32mSELECT SUM(amount) AS total_revenue[m
+[32m+[m[32mFROM orders;[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m### Top five products by revenue[m
+[32m+[m
+[32m+[m[32m```sql[m
+[32m+[m[32mSELECT product, SUM(amount) AS total_revenue[m
+[32m+[m[32mFROM orders[m
+[32m+[m[32mGROUP BY product[m
+[32m+[m[32mORDER BY total_revenue DESC[m
+[32m+[m[32mLIMIT 5;[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m### Orders per day for the last seven days[m
+[32m+[m
+[32m+[m[32m```sql[m
+[32m+[m[32mSELECT[m
+[32m+[m	[32mDATE(created_at) AS order_date,[m
+[32m+[m	[32mCOUNT(*) AS total_orders[m
+[32m+[m[32mFROM orders[m
+[32m+[m[32mWHERE created_at >= DATE('now', '-7 days')[m
+[32m+[m[32mGROUP BY DATE(created_at)[m
+[32m+[m[32mORDER BY order_date ASC;[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m### All orders in the report[m
+[32m+[m
+[32m+[m[32m```sql[m
+[32m+[m[32mSELECT id, customer, product, amount, created_at[m
+[32m+[m[32mFROM orders[m
+[32m+[m[32mORDER BY created_at ASC;[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m## Stage 4 and Stage 5[m
+[32m+[m
+[32m+[m[32m**Stage 4:** The application generates a PDF sales report from aggregated SQLite order data and exposes the report through an HTTP API.[m
+[32m+[m
+[32m+[m[32m**Stage 5:** The application adds idempotent report creation by storing a unique `Idempotency-Key` in SQLite, preventing duplicate reports when the same request is repeated.[m
+[32m+[m
+[32m+[m[32mThe Stage 5 migration can be run with:[m
+[32m+[m
+[32m+[m[32m```bash[m
+[32m+[m[32mnpm run migrate[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m## PDF Screenshot[m
+[32m+[m
+[32m+[m[32mReplace the placeholder below with a screenshot of the first page of a generated PDF. Save the image as `docs/pdf-first-page.png`.[m
+[32m+[m
+[32m+[m[32m![First page of generated PDF](docs/pdf-first-page.png)[m
+[32m+[m
+[32m+[m[32m## Useful Commands[m
+[32m+[m
+[32m+[m[32m```bash[m
+[32m+[m[32mnpm run generate:pdf  # Generate a test PDF directly[m
+[32m+[m[32mnpm run check:schema  # Inspect the reports table schema[m
+[32m+[m[32mnpm run check:index   # Inspect the idempotency index[m
+[32m+[m[32mnpm run test          # Placeholder test command[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m## Generated Files[m
+[32m+[m
+[32m+[m[32m- `data/report.db` contains the local SQLite database.[m
+[32m+[m[32m- `reports/*.pdf` contains generated PDF reports.[m
+[32m+[m[32m- These runtime files are excluded from version control where configured by `.gitignore`.[m
