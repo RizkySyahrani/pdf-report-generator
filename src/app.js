@@ -11,12 +11,22 @@ const PORT = 3000;
 app.use(express.json());
 
 app.use("/health", healthRouter);
-
+//
 app.post("/reports", async (req, res) => {
   try {
-    const report = await generateReport();
+    const idempotencyKey = req.get("Idempotency-Key");
 
-    res.status(201).json({
+    if (!idempotencyKey) {
+      return res.status(400).json({
+        error: "Idempotency-Key header is required",
+      });
+    }
+
+    const report = await generateReport(idempotencyKey);
+
+    const statusCode = report.existing ? 200 : 201;
+
+    res.status(statusCode).json({
       id: report.id,
       file: `/reports/${report.id}/file`,
     });
@@ -29,6 +39,7 @@ app.post("/reports", async (req, res) => {
   }
 });
 
+// Get a specific report
 app.get("/reports/:id", (req, res) => {
   const report = db
     .prepare(
@@ -53,7 +64,7 @@ app.get("/reports/:id", (req, res) => {
     file: `/reports/${report.id}/file`,
   });
 });
-
+// Get the PDF file of a specific report
 app.get("/reports/:id/file", (req, res) => {
   const report = db
     .prepare(
